@@ -1,0 +1,17 @@
+services:
+  daily-base:
+    image: freqtradeorg/freqtrade:stable_freqai
+    restart: "no"
+    volumes:
+      - ./runtime:/freqtrade/user_data
+      - ./strategies:/freqtrade/arena-strategies:ro
+      - ./config.paper.json:/freqtrade/arena-config.json:ro
+    command: ["trade", "--dry-run", "--config", "/freqtrade/arena-config.json", "--strategy-path", "/freqtrade/arena-strategies", "--strategy", "ArenaDaily", "--db-url", "sqlite:////freqtrade/user_data/daily-base.sqlite"]
+  breakout-base:
+    image: freqtradeorg/freqtrade:stable_freqai
+    restart: "no"
+    volumes:
+      - ./runtime:/freqtrade/user_data
+      - ./strategies:/freqtrade/arena-strategies:ro
+      - ./config.paper.json:/freqtrade/arena-config.json:ro
+    command: ["trade", "--dry-run", "--config", "/freqtrade/arena-config.json", "--strategy-path", "/freqtrade/arena-strategies", "--strategy", "ArenaBreakout", "--db-url", "sqlite:////freqtrade/user_data/breakout-base.sqlite"]
