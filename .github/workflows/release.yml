@@ -1,0 +1,55 @@
+name: Staged project releases
+on:
+  schedule:
+    - cron: '17 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: staged-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publish due stages (China time)
+        shell: bash
+        run: |
+          set -euo pipefail
+          today=$(TZ=Asia/Shanghai date +%Y-%m-%d)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          publish() {
+            local due="$1" tag="$2" stage="$3" notes="$4"
+            [[ "$today" < "$due" ]] && return 0
+            if gh release view "$tag" >/dev/null 2>&1; then return 0; fi
+            git fetch origin "$stage"
+            target=$(git rev-parse FETCH_HEAD)
+            if ! git merge-base --is-ancestor "$target" HEAD; then
+              git merge --ff-only "$target"
+            fi
+            python -m pip install -r 01-backtest/requirements.txt
+            (cd 01-backtest && python -m unittest -v && python backtest.py > /tmp/backtest-demo.json)
+            if [[ -d 02-regime-lab ]]; then
+              python -m pip install -r 02-regime-lab/requirements.txt
+              (cd 02-regime-lab && python research.py --smoke > /tmp/regime-demo.log)
+            fi
+            if [[ -d 03-edge-paper-arena ]]; then
+              (cd 03-edge-paper-arena && python -m unittest -v && python monitor.py --demo > /tmp/arena-demo.json)
+            fi
+            git push origin HEAD:main
+            gh release create "$tag" --target "$target" --title "$tag" --notes-file "$notes"
+          }
+          publish 2026-12-17 v0.1.0 release-stage-1 release-notes/01.md
+          publish 2026-12-23 v0.2.0 release-stage-2 release-notes/02.md
+          publish 2026-12-30 v0.3.0 release-stage-3 release-notes/03.md
