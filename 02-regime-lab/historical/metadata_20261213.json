@@ -1,0 +1,22 @@
+{
+  "created": "20261213_190555",
+  "symbols": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "BNB",
+    "XRP",
+    "ADA",
+    "DOGE",
+    "LINK",
+    "AVAX",
+    "DOT"
+  ],
+  "cost_per_side": 0.0015,
+  "initial_balance": 10000,
+  "data_start": "2022-01-01 00:00:00+00:00",
+  "data_end": "2026-12-12 00:00:00+00:00",
+  "experiments": 63,
+  "random_seed": 42,
+  "paper_research_only": true
+}
